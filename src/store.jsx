@@ -62,7 +62,7 @@ export function StoreProvider({ children }) {
         return {
           ...d,
           applications: [...d.applications, { id: uid('a'), studentId, jobId, stage: 'Applied', appliedOn: daysFromNow(0), interview: null }],
-          notifications: [note('recruiter', `${student.name} applied for ${job.title}.`), ...d.notifications],
+          notifications: [note(job.companyId, `${student.name} applied for ${job.title}.`), ...d.notifications],
         };
       }),
       setStage: (applicationId, stage, interview = null) => setData((d) => {
@@ -87,6 +87,54 @@ export function StoreProvider({ children }) {
       saveResume: (studentId, resume) => setData((d) => ({ ...d, resumes: { ...d.resumes, [studentId]: resume } })),
       markRead: (to) => setData((d) => ({ ...d, notifications: d.notifications.map((n) => (n.to === to ? { ...n, read: true } : n)) })),
       reset: () => setData(createSeed()),
+      register: (form, { salt, hash }) => {
+        const id = uid({ student: 's', recruiter: 'r', admin: 'o' }[form.role]);
+        const companyId = form.role === 'recruiter' ? uid('c') : undefined;
+        const user = {
+          id, role: form.role, name: form.name.trim(), email: form.email,
+          ...(companyId && { companyId }),
+          ...(form.role === 'admin' && { staffId: form.staffId.trim(), department: form.department.trim() }),
+        };
+        setData((d) => {
+          const next = { ...d, accounts: [...(d.accounts || []), { ...user, salt, hash }] };
+          if (form.role === 'student') {
+            next.students = [...d.students, {
+              id, name: user.name, email: user.email, phone: '', roll: form.roll.trim(), branch: form.branch,
+              cgpa: Number(form.cgpa), backlogs: Number(form.backlogs), batch: new Date().getFullYear() + 1,
+              targetRole: form.targetRole, locations: '', active: true,
+              skills: Object.fromEntries(form.skills.map((s) => [s, 50])),
+            }];
+            next.notifications = [note(id, 'Welcome! Complete your profile to unlock better matches.'), ...d.notifications];
+          } else if (form.role === 'recruiter') {
+            next.companies = [...d.companies, {
+              id: companyId, name: form.company.trim(), industry: form.industry.trim(), location: form.location.trim(),
+              size: '', about: form.about.trim(), status: 'Pending',
+            }];
+            next.notifications = [note('admin', `${form.company.trim()} registered and is waiting for approval.`), ...d.notifications];
+          }
+          return next;
+        });
+        return user;
+      },
+      // Personal details live in profiles; fields used for matching stay on the student record.
+      saveProfile: (user, form) => setData((d) => {
+        const next = { ...d, profiles: { ...d.profiles, [user.id]: form } };
+        next.accounts = (d.accounts || []).map((a) => (a.id === user.id ? { ...a, name: form.name, email: form.email } : a));
+        if (user.role === 'student') {
+          next.students = d.students.map((s) => (s.id === user.id ? {
+            ...s, name: form.name, email: form.email, phone: form.phone, roll: form.roll.trim(), branch: form.branch,
+            cgpa: Number(form.cgpa), backlogs: Number(form.backlogs), batch: Number(form.batch),
+            targetRole: form.targetRole, locations: form.locations, skills: form.skills,
+          } : s));
+        }
+        return next;
+      }),
+      changePassword: (id, secret) => setData(patch('accounts', id, secret)),
+      toggleSaved: (studentId, jobId) => setData((d) => {
+        const list = d.saved?.[studentId] || [];
+        return { ...d, saved: { ...d.saved, [studentId]: list.includes(jobId) ? list.filter((j) => j !== jobId) : [...list, jobId] } };
+      }),
+      saveDraft: (studentId, draft) => setData((d) => ({ ...d, drafts: { ...d.drafts, [studentId]: draft } })),
     };
   }, []);
 

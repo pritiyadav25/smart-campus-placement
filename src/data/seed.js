@@ -123,7 +123,7 @@ export function createSeed() {
       { id: 'n1', to: 's1', text: 'You were shortlisted for Java Backend Developer at NimbusSoft.', date: daysFromNow(-1), read: false },
       { id: 'n2', to: 's1', text: 'Interview scheduled with PixelHarbor. Check your applications.', date: daysFromNow(-2), read: false },
       { id: 'n3', to: 's1', text: 'ML Engineer Intern closes in 4 days.', date: daysFromNow(-2), read: true },
-      { id: 'n4', to: 'recruiter', text: '3 new applications for Java Backend Developer.', date: daysFromNow(-1), read: false },
+      { id: 'n4', to: 'c1', text: '3 new applications for Java Backend Developer.', date: daysFromNow(-1), read: false },
       { id: 'n5', to: 'admin', text: '2 recruiter accounts are waiting for approval.', date: daysFromNow(0), read: false },
     ],
     attempts: [
@@ -138,6 +138,10 @@ export function createSeed() {
     ],
     roadmapDone: {},
     resumes: {},
+    accounts: [],
+    saved: {},
+    drafts: {},
+    profiles: {},
   });
 }
 

@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Briefcase, CalendarClock, ClipboardList, Gauge, Plus, Save, Trash2 } from 'lucide-react';
+import { ArrowRight, Briefcase, CalendarClock, ClipboardList, Gauge } from 'lucide-react';
+import Achievements from '../../components/Achievements.jsx';
 import { Bars, SkillRadar, Trend } from '../../components/charts.jsx';
-import { Badge, Button, Card, Field, IconButton, Item, Page, PageHeader, Progress, Reveal, Ring, Skeleton, Stagger, Stat, useFakeLoad } from '../../components/ui.jsx';
-import { BRANCHES, ROLES, SKILLS } from '../../data/seed.js';
+import { Badge, Button, Card, Item, Page, PageHeader, Progress, Reveal, Ring, Skeleton, Stagger, Stat, useFakeLoad } from '../../components/ui.jsx';
 import { checkEligibility, matchScore } from '../../lib/engine.js';
 import { useStudent } from './shared.js';
 
@@ -46,6 +45,8 @@ export function Dashboard() {
         <Bars title="Skill readiness" subtitle="Profile blended with test results" xKey="skill" data={Object.entries(readiness).map(([skill, value]) => ({ skill, value })).slice(0, 8)} series={[{ key: 'value', name: 'Readiness %' }]} />
       </Reveal>
 
+      <Reveal><Achievements student={student} data={data} /></Reveal>
+
       <Reveal>
         <Card title="Best matches for you" subtitle="Eligible openings ranked by match score">
           <Stagger className="grid g3">
@@ -62,67 +63,6 @@ export function Dashboard() {
           {!best.length && <p className="muted">No eligible openings yet. Add skills to your profile.</p>}
         </Card>
       </Reveal>
-    </Page>
-  );
-}
-
-export function Profile() {
-  const { student, updateStudent, toast } = useStudent();
-  const [form, setForm] = useState(student);
-  const [skill, setSkill] = useState('');
-  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
-  const available = SKILLS.filter((s) => !(s in form.skills));
-  const setLevel = (name, level) => setForm({ ...form, skills: { ...form.skills, [name]: level } });
-  const remove = (name) => {
-    const skills = { ...form.skills };
-    delete skills[name];
-    setForm({ ...form, skills });
-  };
-  const filled = [form.name, form.email, form.phone, form.roll, form.locations, form.cgpa, Object.keys(form.skills).length >= 5].filter(Boolean).length;
-
-  const submit = (e) => {
-    e.preventDefault();
-    updateStudent(student.id, { ...form, cgpa: Number(form.cgpa), backlogs: Number(form.backlogs) });
-    toast('Profile saved.');
-  };
-
-  return (
-    <Page>
-      <PageHeader title="My profile" subtitle="Eligibility and match scores use these details" />
-      <form onSubmit={submit} className="grid g2">
-        <Card title="Personal & academic">
-          <Progress label="Profile completeness" value={Math.round((filled / 7) * 100)} />
-          <div className="form-grid">
-            <Field label="Full name"><input required value={form.name} onChange={set('name')} /></Field>
-            <Field label="Email"><input type="email" required value={form.email} onChange={set('email')} /></Field>
-            <Field label="Phone"><input value={form.phone} onChange={set('phone')} /></Field>
-            <Field label="Roll number"><input value={form.roll} onChange={set('roll')} /></Field>
-            <Field label="Branch"><select value={form.branch} onChange={set('branch')}>{BRANCHES.map((b) => <option key={b}>{b}</option>)}</select></Field>
-            <Field label="CGPA"><input type="number" min="0" max="10" step="0.01" required value={form.cgpa} onChange={set('cgpa')} /></Field>
-            <Field label="Active backlogs"><input type="number" min="0" max="20" required value={form.backlogs} onChange={set('backlogs')} /></Field>
-            <Field label="Target role"><select value={form.targetRole} onChange={set('targetRole')}>{Object.keys(ROLES).map((r) => <option key={r}>{r}</option>)}</select></Field>
-            <Field label="Preferred locations"><input value={form.locations} onChange={set('locations')} /></Field>
-          </div>
-        </Card>
-        <Card title="Technical skills" subtitle="Rate yourself honestly. Test results refine these.">
-          <div className="row">
-            <select aria-label="Add a skill" value={skill} onChange={(e) => setSkill(e.target.value)}>
-              <option value="">Choose a skill…</option>
-              {available.map((s) => <option key={s}>{s}</option>)}
-            </select>
-            <Button variant="ghost" icon={Plus} disabled={!skill} onClick={() => { setLevel(skill, 50); setSkill(''); }}>Add</Button>
-          </div>
-          {Object.entries(form.skills).map(([name, level]) => (
-            <div className="skill-row" key={name}>
-              <span>{name}</span>
-              <input type="range" min="0" max="100" value={level} aria-label={`${name} level`} onChange={(e) => setLevel(name, Number(e.target.value))} />
-              <em>{level}</em>
-              <IconButton icon={Trash2} label={`Remove ${name}`} onClick={() => remove(name)} />
-            </div>
-          ))}
-          <Button type="submit" variant="gradient" icon={Save}>Save profile</Button>
-        </Card>
-      </form>
     </Page>
   );
 }

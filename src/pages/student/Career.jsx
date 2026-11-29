@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { CheckCircle2, ClipboardList, FileText, Save, Send, Sparkles, UploadCloud, XCircle } from 'lucide-react';
-import { Accordion, Badge, Button, Card, Chips, Empty, Item, Modal, Page, PageHeader, Progress, Ring, SearchBox, Stagger, Tabs } from '../../components/ui.jsx';
+import { CheckCircle2, ClipboardList, FileText, Heart, Save, Send, Sparkles, UploadCloud, XCircle } from 'lucide-react';
+import { Accordion, Badge, Button, Card, Chips, Empty, IconButton, Item, Modal, Page, PageHeader, Progress, Ring, SearchBox, Stagger, Tabs } from '../../components/ui.jsx';
 import { ROLES, SKILLS } from '../../data/seed.js';
 import { analyzeResume, buildRoadmap, checkEligibility, matchScore, overallReadiness, STAGES } from '../../lib/engine.js';
 import { readResume } from '../../lib/resumeFile.js';
@@ -107,7 +107,8 @@ export function Resume() {
 }
 
 export function Jobs() {
-  const { data, student, company, applications, apply, toast } = useStudent();
+  const { data, student, company, applications, apply, toast, toggleSaved } = useStudent();
+  const saved = data.saved?.[student.id] || [];
   const [query, setQuery] = useState('');
   const [view, setView] = useState('All');
   const [open, setOpen] = useState(null);
@@ -115,7 +116,7 @@ export function Jobs() {
   const list = data.jobs
     .filter((j) => j.status === 'Open')
     .map((job) => ({ job, match: matchScore(student, job), elig: checkEligibility(student, job), applied: applications.find((a) => a.jobId === job.id) }))
-    .filter(({ job, elig, applied }) => (view === 'All' || (view === 'Eligible' ? elig.eligible : applied))
+    .filter(({ job, elig, applied }) => (view === 'All' || (view === 'Eligible' && elig.eligible) || (view === 'Applied' && applied) || (view === 'Saved' && saved.includes(job.id)))
       && `${job.title} ${company(job.companyId).name} ${job.required.join(' ')}`.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => b.match.score - a.match.score);
   const current = list.find((x) => x.job.id === open);
@@ -130,14 +131,17 @@ export function Jobs() {
       <PageHeader title="Jobs & matching" subtitle="Ranked by how well your profile fits" />
       <div className="toolbar">
         <SearchBox value={query} onChange={setQuery} placeholder="Search title, company or skill" />
-        <Tabs tabs={['All', 'Eligible', 'Applied']} value={view} onChange={setView} />
+        <Tabs tabs={['All', 'Eligible', 'Applied', 'Saved']} value={view} onChange={setView} />
       </div>
       <Stagger className="grid g3" key={view}>
         {list.map(({ job, match, elig, applied }) => (
           <Item key={job.id} className="card card-hover job">
             <div className="row between">
               <span className="avatar">{company(job.companyId).name.slice(0, 2)}</span>
-              <Badge tone={elig.eligible ? 'good' : 'bad'}>{elig.eligible ? 'Eligible' : 'Not eligible'}</Badge>
+              <div className="row nowrap">
+                <Badge tone={elig.eligible ? 'good' : 'bad'}>{elig.eligible ? 'Eligible' : 'Not eligible'}</Badge>
+                <IconButton icon={Heart} className={`save-btn ${saved.includes(job.id) ? 'on' : ''}`} label={saved.includes(job.id) ? 'Remove from saved' : 'Save job'} aria-pressed={saved.includes(job.id)} onClick={() => toggleSaved(student.id, job.id)} />
+              </div>
             </div>
             <h3>{job.title}</h3>
             <p className="muted">{company(job.companyId).name} · {job.location} · ₹{job.ctc} LPA</p>

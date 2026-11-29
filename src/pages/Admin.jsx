@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Award, Briefcase, Building2, Check, Download, GraduationCap, Plus, Printer, Send, X } from 'lucide-react';
+import Avatar from '../components/Avatar.jsx';
 import { Bars, Trend } from '../components/charts.jsx';
 import { Badge, Button, Card, DataTable, Field, Item, Modal, Page, PageHeader, SearchBox, Skeleton, Stagger, Stat, Tabs, useFakeLoad } from '../components/ui.jsx';
 import { BRANCHES, daysFromNow, PLACEMENT_TREND, ROLES } from '../data/seed.js';
@@ -64,7 +65,7 @@ export function Overview() {
 }
 
 export function Students() {
-  const { students, updateStudent, toast } = useAdmin();
+  const { data, students, updateStudent, toast } = useAdmin();
   const [query, setQuery] = useState('');
   const [branch, setBranch] = useState('All');
   const rows = students.filter((s) => (branch === 'All' || s.branch === branch) && `${s.name} ${s.roll}`.toLowerCase().includes(query.toLowerCase()));
@@ -77,7 +78,7 @@ export function Students() {
       </div>
       <Card>
         <DataTable rows={rows} columns={[
-          { key: 'name', label: 'Name', render: (r) => <><strong>{r.name}</strong><small className="block">{r.roll}</small></> },
+          { key: 'name', label: 'Name', render: (r) => <div className="person"><Avatar name={r.name} photo={data.profiles?.[r.id]?.photo} /><div><strong>{r.name}</strong><small className="block">{r.roll}</small></div></div> },
           { key: 'branch', label: 'Branch' },
           { key: 'cgpa', label: 'CGPA' },
           { key: 'backlogs', label: 'Backlogs' },

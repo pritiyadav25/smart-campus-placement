@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Briefcase, CalendarPlus, CheckCircle2, Plus, Save, UserCheck, Users, X } from 'lucide-react';
+import { Briefcase, CalendarPlus, CheckCircle2, Clock, Plus, Save, UserCheck, Users, X } from 'lucide-react';
+import Avatar from '../components/Avatar.jsx';
 import { Bars } from '../components/charts.jsx';
 import { Badge, Button, Card, Chips, DataTable, Field, IconButton, Item, Modal, Page, PageHeader, SearchBox, Skeleton, Stagger, Stat, useFakeLoad } from '../components/ui.jsx';
 import { BRANCHES, daysFromNow, SKILLS } from '../data/seed.js';
@@ -30,6 +31,9 @@ export function RecruiterDashboard() {
   return (
     <Page>
       <PageHeader title={company.name} subtitle="Hiring at a glance" />
+      {company.status !== 'Approved' && (
+        <p className="banner"><Clock size={18} />{company.status === 'Pending' ? 'Your company is waiting for the placement office to approve it. You can post jobs after that.' : 'The placement office did not approve this company, so job posting is disabled.'}</p>
+      )}
       <Stagger className="grid g4">
         <Stat icon={Briefcase} label="Open roles" value={jobs.filter((j) => j.status === 'Open').length} />
         <Stat icon={Users} tone="blue" label="Applicants" value={applications.length} />
@@ -106,7 +110,7 @@ export function RecruiterJobs() {
 }
 
 export function Applicants() {
-  const { jobs, applications, setStage, toast } = useRecruiter();
+  const { data, jobs, applications, setStage, toast } = useRecruiter();
   const [jobId, setJobId] = useState('');
   const [query, setQuery] = useState('');
   const [schedule, setSchedule] = useState(null);
@@ -138,7 +142,7 @@ export function Applicants() {
       </div>
       <Card>
         <DataTable rows={rows} empty="No applicants match." columns={[
-          { key: 'name', label: 'Student', render: (r) => <><strong>{r.name}</strong><small className="block">{r.student.branch} · CGPA {r.student.cgpa}</small></> },
+          { key: 'name', label: 'Student', render: (r) => <div className="person"><Avatar name={r.name} photo={data.profiles?.[r.studentId]?.photo} /><div><strong>{r.name}</strong><small className="block">{r.student.branch} · CGPA {r.student.cgpa}</small></div></div> },
           { key: 'job', label: 'Role', sort: (r) => r.job.title, render: (r) => r.job.title },
           { key: 'score', label: 'Match', render: (r) => <Badge tone="violet">{`${r.score}%`}</Badge> },
           { key: 'stage', label: 'Stage', render: (r) => <Badge>{r.stage}</Badge> },
